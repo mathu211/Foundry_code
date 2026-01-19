@@ -1,0 +1,81 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- master
+
+
+parameters:
+- name: action
+  type: string
+  default: 'apply'
+  values:
+  - apply
+  - destroy
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+
+- task: TerraformInstaller@0
+  displayName: 'Install Terraform'
+  inputs:
+    terraformVersion: '1.9.5'   # pin a specific version
+
+# 2) Optional: show PATH + terraform
+- bash: |
+    echo "PATH: $PATH"
+    which -a terraform
+    terraform -version
+  displayName: 'Diagnose PATH & Terraform'
+
+- task: AzureCLI@2
+  inputs:
+    azureSubscription: 'Azure subscription 1(4c7e7a14-5de0-4386-9948-b4835cd1cbc7)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: 'az account show --output table'
+
+- task: TerraformCLI@2
+  inputs:
+    command: 'init'
+    backendType: 'azurerm'
+    backendServiceArm: 'Azure subscription 1(4c7e7a14-5de0-4386-9948-b4835cd1cbc7)'
+    backendAzureRmTenantId: 'a2a4cd54-a50b-4ad1-8196-0501c455de82'
+    backendAzureRmSubscriptionId: '4c7e7a14-5de0-4386-9948-b4835cd1cbc7'
+    backendAzureRmResourceGroupName: 'VM_AI-demo-rg'
+    backendAzureRmStorageAccountName: 'backendai'
+    backendAzureRmContainerName: 'tf001'
+    backendAzureRmKey: 'terraform.tfstate'
+    allowTelemetryCollection: true
+
+- task: DownloadSecureFile@1
+  name: sshpub
+  inputs:
+    secureFile: 'id_rsa'
+
+- task: TerraformCLI@2
+  inputs:
+    command: 'plan'
+    environmentServiceName: 'Azure subscription 1(4c7e7a14-5de0-4386-9948-b4835cd1cbc7)'
+    providerAzureRmSubscriptionId: '4c7e7a14-5de0-4386-9948-b4835cd1cbc7'
+    runAzLogin: true
+    commandOptions: '-out=tfplan'
+    allowTelemetryCollection: true
+  env:
+   TF_VAR_ssh_pub_key_path: $(sshpub.secureFilePath)
+
+- task: TerraformCLI@2
+  inputs:
+    command: ${{ parameters.action }}
+    environmentServiceName: 'Azure subscription 1(4c7e7a14-5de0-4386-9948-b4835cd1cbc7)'
+    providerAzureRmSubscriptionId: '4c7e7a14-5de0-4386-9948-b4835cd1cbc7'
+    runAzLogin: true
+    commandOptions: '-auto-approve'
+    allowTelemetryCollection: true
+  env:
+    TF_VAR_ssh_pub_key_path: $(sshpub.secureFilePath)
+  displayName: 'Run a multi-line script'
