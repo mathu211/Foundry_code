@@ -1,0 +1,89 @@
+{
+    "definition": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "triggers": {
+            "When_an_HTTP_request_is_received": {
+                "type": "Request",
+                "description": "invoke azuredevops pipeline to deploy VM automatically",
+                "kind": "Http",
+                "inputs": {
+                    "method": "POST",
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "action": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "actions": {
+            "HTTP": {
+                "type": "Http",
+                "inputs": {
+                    "uri": "https://dev.azure.com/mathumitha211/TerraformBuild/_apis/pipelines/6/runs?api-version=7.1",
+                    "method": "POST",
+                    "headers": {
+                        "content-Type": "application/json",
+                        "Authorization": "@{concat('Basic ', base64(concat(':', parameters('AZDO_PAT'))))}"
+                    },
+                    "body": {
+                        "resources": {
+                            "repositories": {
+                                "self": {
+                                    "refName": "refs/heads/master"
+                                }
+                            }
+                        },
+                        "templateParameters": {
+                            "action": "@triggerBody()?['action']"
+                        }
+                    }
+                },
+                "runAfter": {},
+                "runtimeConfiguration": {
+                    "contentTransfer": {
+                        "transferMode": "Chunked"
+                    }
+                }
+            },
+            "Response": {
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                    "statusCode": 200,
+                    "body": "@body('HTTP')"
+                },
+                "runAfter": {
+                    "HTTP": [
+                        "Succeeded"
+                    ]
+                }
+            }
+        },
+        "outputs": {},
+        "parameters": {
+            "Method_": {
+                "defaultValue": "POST",
+                "type": "String"
+            },
+            "AZDO_PAT": {
+                "defaultValue": "CSgI9xS0bRZgZdz8eXNp9FEPQIRC6Kgos3ucHQiR3TSkEeNrdinAJQQJ99CAACAAAAAAAAAAAAASAZDO2BQx",
+                "type": "String"
+            },
+            "$connections": {
+                "type": "Object",
+                "defaultValue": {}
+            }
+        }
+    },
+    "parameters": {
+        "$connections": {
+            "type": "Object",
+            "value": {}
+        }
+    }
+}

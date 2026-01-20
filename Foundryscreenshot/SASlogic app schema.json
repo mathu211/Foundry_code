@@ -1,0 +1,153 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "version": "1.0.0",
+    "title": "VMDeployment",
+    "description": "Invoke Azure DevOps pipeline to deploy VM automatically"
+  },
+  "servers": [
+    {
+      "url": "https://prod-04.southindia.logic.azure.com:443"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "logicAppSAS": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "sig",
+        "description": "Logic App callback signature"
+      }
+    },
+    "schemas": {
+      "VmDeploymentRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "description": "Logical pipeline name (mapped internally to pipelineId)",
+            "default": "vm-deploy"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "destroy"
+            ],
+            "description": "Terraform action to execute"
+          },
+          "branch": {
+            "type": "string",
+            "default": "master",
+            "description": "Git branch to run pipeline from"
+          }
+        }
+      },
+      "PipelineTriggerResponse": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "integer",
+            "description": "Azure DevOps pipeline run id"
+          },
+          "status": {
+            "type": "string",
+            "example": "inProgress"
+          },
+          "pipelineUrl": {
+            "type": "string",
+            "description": "Azure DevOps pipeline run URL"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "logicAppSAS": []
+    }
+  ],
+  "paths": {
+    "/workflows/d735d27982a44f9d83aa2ca6be2077af/triggers/When_an_HTTP_request_is_received/paths/invoke": {
+      "post": {
+        "description": "Invoke Azure DevOps pipeline to deploy VM automatically",
+        "operationId": "Triggerazuredevops",
+        "parameters": [
+          {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "2016-10-01"
+            }
+          },
+          {
+            "name": "sp",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "/triggers/When_an_HTTP_request_is_received/run"
+            }
+          },
+          {
+            "name": "sv",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VmDeploymentRequest"
+              },
+              "examples": {
+                "ApplyDev": {
+                  "summary": "Deploy VM to dev",
+                  "value": {
+                    "pipeline": "TerraformBuild",
+                    "action": "apply",
+                    "branch": "master"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pipeline triggered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineTriggerResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid SAS signature"
+          },
+          "403": {
+            "description": "Forbidden (policy/IP/Easy Auth)"
+          }
+        },
+        "security": [
+          {
+            "logicAppSAS": []
+          }
+        ]
+      }
+    }
+  }
+}
