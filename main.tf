@@ -1,7 +1,7 @@
 provider "azurerm" {
   features {}
-  subscription_id = "4c7e7a14-5de0-4386-9948-b4835cd1cbc7"
-  tenant_id       = "a2a4cd54-a50b-4ad1-8196-0501c455de82"
+  subscription_id = "d6e6ee42-4e18-4058-8fc1-1a4caf9ac69d"
+  tenant_id       = "d419e29f-3137-47e9-b1bd-fb5eb615ed97"
   //client_id       = var.client_id
   //client_secret   = var.client_secret
 }
